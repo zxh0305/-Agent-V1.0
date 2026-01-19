@@ -1555,6 +1555,70 @@ class ScheduleTool(BaseTool):
 
 
 # ============================================================
+# 代码仓库开发工具（V4.0新增）
+# ============================================================
+
+class RepoDeveloperToolWrapper(BaseTool):
+    """
+    代码仓库开发工具类（V4.0）
+
+    功能：
+    连接 GitHub/Gitee/GitLab 仓库，实现全流程开发：
+    - 仓库连接和项目/分支获取
+    - 代码分析和审查
+    - 代码优化和修改
+    - 提交代码和创建PR/MR
+
+    配置在 settings.yaml 中
+    """
+
+    def __init__(self):
+        """初始化代码仓库开发工具"""
+        super().__init__(
+            name="repo_developer_tool",
+            description="代码仓库开发工具，支持连接GitHub/Gitee/GitLab，实现代码分析、优化、修改和PR/MR创建"
+        )
+        self.supported_actions = [
+            "connect", "list_repos", "get_repo_info", "list_branches",
+            "clone", "analyze", "review", "optimize", "modify",
+            "commit", "push", "create_pr", "full_dev_flow"
+        ]
+        self._tool = None
+
+    def _get_tool(self):
+        """获取仓库开发工具实例（延迟加载）"""
+        if self._tool is None:
+            try:
+                from repo_developer import get_repo_developer_tool
+                self._tool = get_repo_developer_tool()
+            except ImportError:
+                logger.warning("仓库开发工具模块未找到")
+        return self._tool
+
+    def execute(self, params: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        执行仓库开发操作
+
+        Args:
+            params: 参数字典，包含:
+                - action: 操作类型
+                - 其他操作相关参数
+
+        Returns:
+            执行结果字典
+        """
+        tool = self._get_tool()
+        if tool:
+            return tool.execute(params)
+        else:
+            return {
+                "success": False,
+                "error": "仓库开发工具不可用，请检查 repo_developer.py 是否存在",
+                "data": None
+            }
+
+
+# ============================================================
 # 工具管理器
 # ============================================================
 
@@ -1593,6 +1657,8 @@ class ToolManager:
         self.register_tool(CodeTool())
         self.register_tool(PaperTool())
         self.register_tool(ScheduleTool(db_path))
+        # V4.0 新增工具
+        self.register_tool(RepoDeveloperToolWrapper())
 
         # 默认启用所有工具
         self.enabled_tools = list(self.tools.keys())
